@@ -5,7 +5,8 @@
  * Supported layouts (detected from the first page):
  * - Macadam "Rapport d'inspection du véhicule" (» section banners)
  * - Macadam appraisal ("AppraisalPdf", photos linked to their originals)
- * - Macadam "Rapport d'évaluation" (Leasys…)
+ * - Macadam "Rapport d'évaluation" (Leasys…) and its web-printed
+ *   "Rapport d'inspection" twin (Ayvens…)
  * - Openlane "CarReport"
  * - DEKRA Automotive Solutions "Rapport d'évaluation" (Arval…)
  *
@@ -273,7 +274,7 @@ const HIGHLIGHTS: [RegExp, string | ((m: RegExpMatchArray) => string)][] = [
   [/cam[ée]ra (?:de recul|arri[èe]re)/i, 'Caméra de recul'],
   [/aide au stationnement à l'avant et à l'arrière/i, 'Radars de stationnement avant et arrière'],
   [/capteurs arri[èe]re/i, 'Radars de stationnement arrière'],
-  [/appareil de navigation|syst[èe]me de navigation/i, 'GPS / navigation'],
+  [/appareil de navigation|syst[èe]me de navigation|\bGPS\b(?!\s+non)/i, 'GPS / navigation'],
   [/full link|mirror ?link|carplay|android auto/i, 'Apple CarPlay / Android Auto'],
   [/climatronic|clim(?:atisation|\.)? automatique/i, 'Climatisation automatique'],
   [/r[ée]gulateur de vitesse adaptatif/i, 'Régulateur de vitesse adaptatif'],
@@ -294,7 +295,7 @@ function equipmentHighlights(text: string): string[] {
   const found: string[] = [];
   for (const [pattern, label] of HIGHLIGHTS) {
     // Reports also list what the car does NOT have ("Sans siège chauffant").
-    const re = new RegExp(`(?<!sans\\s)(?<!sans\\s\\S+\\s)${pattern.source}`, 'i');
+    const re = new RegExp(`(?<!sans\\s)(?<!sans\\s\\S+\\s)(?:${pattern.source})`, 'i');
     const m = text.match(re);
     if (m) found.push(typeof label === 'string' ? label : label(m));
   }
@@ -600,11 +601,16 @@ function macadamAppraisal(): LayoutParser {
 // ── Macadam "Rapport d'évaluation" (Leasys…) ─────────────────────────
 // Two columns of "label  value" under CAPS headings; damages are numbered
 // "N | Part" blocks to the right of their photos; commercial photos last.
+// The "Rapport d'inspection" printed from Macadam's web app (Ayvens…) has
+// the same layout, except damage blocks are titled by the part alone
+// ("Porte AVG") and the cover lists the plate.
 
 const EVALUATION_COLUMNS = [0, 298];
 const EVALUATION_HEADER = 790;
 const EVALUATION_FOOTER = 20;
 const EVALUATION_DAMAGE = /^\d+\s*\|\s*/;
+// Un-numbered damage titles sit alone on a row in the right-hand column.
+const EVALUATION_DAMAGE_X = 250;
 
 function macadamEvaluation(): LayoutParser {
   const fields = new Map<string, string>();
@@ -632,7 +638,10 @@ function macadamEvaluation(): LayoutParser {
         } else if (section === 'dommages') {
           if (row.length === 1 && row[0].x < 40) {
             damageGroup = text; // "Intérieur", "Extérieur"…
-          } else if (EVALUATION_DAMAGE.test(text)) {
+          } else if (
+            EVALUATION_DAMAGE.test(text) ||
+            (row.length === 1 && row[0].x > EVALUATION_DAMAGE_X)
+          ) {
             damageCaption = text.replace(EVALUATION_DAMAGE, '');
             damages.push({ group: damageGroup, label: damageCaption });
             headings.push({ y: row[0].y, text: damageCaption });
@@ -680,11 +689,14 @@ function macadamEvaluation(): LayoutParser {
       }
       const firstRegistration = isoDate(fields.get('premiere immatriculation'));
       const gearbox = fields.get('boite de vitesses');
+      const color = fields.get('couleur carrosserie');
+      const metallic = norm(fields.get('nature de peinture') ?? '').startsWith('metal');
       const car: ReportCar = {
         make: brandCase(fields.get('marque')!),
-        model: fields.get('modele'),
+        model: fields.get('modele') && brandCase(fields.get('modele')!),
         year: yearOf(firstRegistration),
         first_registration: firstRegistration,
+        immatriculation: fields.get('immatriculation') || null,
         mileage_km: integer(fields.get('kilometrage')) ?? undefined,
         fuel: toFuel(fields.get('type de carburant')),
         gearbox: toGearbox(gearbox),
@@ -692,7 +704,7 @@ function macadamEvaluation(): LayoutParser {
         power_hp: toPowerHp(fields.get('puissance')),
         doors: integer(fields.get('nbre portes')),
         seats: integer(fields.get('nbre sieges')),
-        color: fields.get('couleur carrosserie') || null,
+        color: color ? `${color}${metallic ? ' métallisé' : ''}` : null,
       };
       return {
         reportNumber: null,
@@ -1009,6 +1021,9 @@ function detectLayout(firstPage: Item[]): LayoutParser {
   // DEKRA is also titled "Rapport d'évaluation" — check it first.
   if (text.includes('details vehicule') && text.includes("details d'evaluation")) return dekra();
   if (text.includes("rapport d'evaluation")) return macadamEvaluation();
+  if (text.includes("rapport d'inspection") && text.includes('informations sur le vehicule')) {
+    return macadamEvaluation();
+  }
   if (text.includes('specifications') && text.includes('type de transmission')) return openlane();
   throw new Error(
     'Format de rapport non reconnu. Formats acceptés : Macadam (inspection, évaluation, appraisal), Openlane et DEKRA.'
