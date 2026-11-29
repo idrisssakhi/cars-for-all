@@ -1,0 +1,8 @@
+# Supabase project config (used by the Supabase CLI).
+# Local name only — link to the cloud project with:
+#   npx supabase link --project-ref <your-project-ref>
+project_id = "cars-for-all"
+
+[db]
+# Postgres major version of the linked project.
+major_version = 17

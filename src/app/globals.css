@@ -1,0 +1,172 @@
+@import 'tailwindcss';
+
+/* ──────────────────────────────────────────────────────────────
+   Cars For All by Picee — design tokens
+   From the logo: brand black + brand blue (#0066CC). Neutrals are a
+   cool graphite ramp; blue is reserved for actions, the price and the
+   export routes, never for surfaces.
+   ────────────────────────────────────────────────────────────── */
+@theme {
+  --color-canvas: #f5f6f8;
+  --color-surface: #ffffff;
+  --color-ink: #0a0b0d;
+  --color-muted: #5b616b;
+  --color-line: #e2e5ea;
+
+  /* Brand black — headings, dark bands */
+  --color-primary: #0a0b0d;
+  --color-primary-600: #1b1d22;
+  --color-primary-50: #eceef2;
+
+  /* Brand blue — actions, prices, routes */
+  --color-accent: #0066cc;
+  --color-accent-600: #0052a3;
+  --color-accent-50: #e8f1fb;
+  /* Blue as text on light surfaces (AA on white) */
+  --color-accent-ink: #0058b0;
+  /* Blue as text or ink on dark surfaces */
+  --color-accent-300: #5ea8ff;
+
+  --font-sans: var(--font-readex), ui-sans-serif, system-ui, sans-serif;
+  --font-arabic: var(--font-readex), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+
+  --shadow-card: 0 1px 2px rgb(10 11 13 / 0.04);
+  --shadow-card-hover: 0 1px 2px rgb(10 11 13 / 0.05),
+    0 8px 24px rgb(10 11 13 / 0.07);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Arabic uses its own face and RTL flow. */
+html[dir='rtl'] body {
+  font-family: var(--font-arabic);
+}
+/* Arabic: joined letters must never be tracked, and dots / vowel marks need
+   room above and below the line. */
+html[dir='rtl'] * {
+  letter-spacing: 0;
+}
+html[dir='rtl'] :is(h1, h2, h3) {
+  line-height: 1.35;
+}
+
+/* Hide scrollbar on horizontal scrollers but keep functionality. */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   Entrance animations — pure CSS so above-the-fold content (the hero,
+   our LCP element) paints immediately instead of waiting for the JS
+   bundle to download and hydrate. Use animation-delay inline to stagger.
+   ────────────────────────────────────────────────────────────── */
+@keyframes cfa-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cfa-fade-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes cfa-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+/* Image loading skeleton — a moving sheen behind each car photo. The image
+   (object-cover, opaque) paints on top and hides it once loaded. */
+@keyframes cfa-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    #eceef2 25%,
+    #e2e5ea 37%,
+    #eceef2 63%
+  );
+  background-size: 200% 100%;
+  animation: cfa-shimmer 1.4s ease-in-out infinite;
+}
+.animate-fade {
+  animation: cfa-fade 0.6s ease both;
+}
+/* Export routes on the hero chart draw themselves once on load. */
+@keyframes cfa-route {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.route-draw {
+  stroke-dasharray: 1;
+  animation: cfa-route 1.2s var(--ease-out-soft) both;
+}
+.animate-fade-up {
+  animation: cfa-fade-up 0.6s var(--ease-out-soft) both;
+}
+.animate-fade-scale {
+  animation: cfa-fade-scale 0.6s var(--ease-out-soft) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-fade,
+  .animate-fade-up,
+  .animate-fade-scale,
+  .route-draw,
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
+
+/* Reusable container */
+.container-x {
+  width: 100%;
+  max-width: 80rem; /* 1280px */
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}

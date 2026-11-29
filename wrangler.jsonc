@@ -1,0 +1,59 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cars-for-all",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS",
+  },
+  "services": [
+    // Self-reference used by OpenNext for ISR revalidation; must match "name".
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "cars-for-all",
+    },
+  ],
+  "r2_buckets": [
+    // Create once: npx wrangler r2 bucket create cars-for-all-opennext-cache
+    {
+      "binding": "NEXT_INC_CACHE_R2_BUCKET",
+      "bucket_name": "cars-for-all-opennext-cache",
+    },
+    {
+      "bucket_name": "cars-for-all-opennext-cache",
+      "binding": "cars_for_all_opennext_cache",
+    },
+  ],
+  "d1_databases": [
+    // Create once: npx wrangler d1 create cars-for-all-tag-cache
+    // then paste the printed database_id here.
+    {
+      "binding": "NEXT_TAG_CACHE_D1",
+      "database_name": "cars-for-all-tag-cache",
+      "database_id": "6b7378e3-6c2c-4576-9868-199047bb0ff8",
+    },
+    {
+      "binding": "cars_for_all_tag_cache",
+      "database_name": "cars-for-all-tag-cache",
+      "database_id": "6b7378e3-6c2c-4576-9868-199047bb0ff8",
+    },
+  ],
+  "images": {
+    // next/image optimization through Cloudflare Images.
+    "binding": "IMAGES",
+  },
+  "vars": {
+    // Public values (also inlined at build time). Secrets go in
+    // `npx wrangler secret put NAME`, never here.
+    "NEXT_PUBLIC_SUPABASE_URL": "https://bvyupnhpuactlykmmrqv.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_HOSTNAME": "bvyupnhpuactlykmmrqv.supabase.co",
+    // Supabase publishable key: public by design (RLS protects the data).
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_IKBMeYgz7IkhNUgD28JVSQ_2RQEuT5G",
+    "NEXT_PUBLIC_SITE_URL": "https://carsforallbypicee.com",
+  },
+  "observability": {
+    "enabled": true,
+  },
+}
